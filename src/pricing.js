@@ -34,43 +34,20 @@ function calculatePrice(order) {
 }
 
 function invoiceLine(order) {
-  let line = '';
-  let kg = order.kg;
-  if (order.service === 'wash_dry') {
-    if (kg < 3) kg = 3;
-    kg = Math.ceil(kg * 2) / 2;
-    line = 'Giặt sấy ' + String(kg).replace('.', ',') + ' kg x ' + vnd(15000);
+  const kgRule = KG_SERVICES[order.service];
+  if (kgRule) {
+    const kg = normalizeKg(order.kg, kgRule.minKg);
+    let line = kgRule.label + ' ' + String(kg).replace('.', ',') + ' kg x ' + vnd(kgRule.unitPrice);
     if (order.member && kg > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +50%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
-  }
-  if (order.service === 'wash_iron') {
-    if (kg < 3) kg = 3;
-    kg = Math.ceil(kg * 2) / 2;
-    line = 'Giặt ủi ' + String(kg).replace('.', ',') + ' kg x ' + vnd(25000);
-    if (order.member && kg > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +50%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
-  }
-  if (order.service === 'iron') {
-    if (kg < 2) kg = 2;
-    kg = Math.ceil(kg * 2) / 2;
-    line = 'Ủi ' + String(kg).replace('.', ',') + ' kg x ' + vnd(12000);
-    if (order.member && kg > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +30%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
+    if (order.rush) line = line + ', gấp +' + kgRule.rushPercent + '%';
+    return line + ' = ' + vnd(calculatePrice(order));
   }
   if (order.service === 'dry_clean') {
-    let itemCount = order.item_count;
-    if (!itemCount) itemCount = 0;
-    line = 'Giặt khô ' + itemCount + ' món x ' + vnd(60000);
+    const itemCount = order.item_count || 0;
+    let line = 'Giặt khô ' + itemCount + ' món x ' + vnd(60000);
     if (order.member && itemCount > 5) line = line + ', thành viên -10%';
     if (order.rush) line = line + ', gấp +50%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
+    return line + ' = ' + vnd(calculatePrice(order));
   }
   return 'Dịch vụ không rõ: ' + order.service;
 }
